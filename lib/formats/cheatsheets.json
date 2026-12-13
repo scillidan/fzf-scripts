@@ -1,0 +1,14 @@
+{
+  "id": "cheatsheets",
+  "title": "Cheatsheets",
+  "includes": ["*.txt"],
+  "comment_prefixes": ["#"],
+  "rules": [
+    {
+      "match": "^(?P<left>.*?)\\s+#\\s+(?P<right>.+)$",
+      "display": "{left} # {right}",
+      "value": "{right}"
+    }
+  ],
+  "action": "copy"
+}
