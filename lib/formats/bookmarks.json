@@ -5,11 +5,11 @@
   "comment_prefixes": ["#"],
   "rules": [
     {
-      "match": "^(?P<line>.*?(?P<value>\\w+://\\S+).*)$",
+      "match": "^(?P<line>\\w+://\\S+(?:\\s+.*)?)$",
       "display": "{line}",
       "hide": "https?://",
-      "value": "{value}"
+      "value": "{line}"
     }
   ],
-  "action": "open_url"
+  "action": "copy"
 }

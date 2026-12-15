@@ -11,13 +11,13 @@
       "left": "{left}",
       "right": "| {value}",
       "hide": "\\| ",
-      "value": "{value}"
+      "value": "{line}"
     },
     {
       "match": "^(?P<left>.*?)\\s*\\|\\s*(?P<value>.+?)\\s*$",
       "left": "{left}",
       "right": "{value}",
-      "value": "{value}"
+      "value": "{line}"
     }
   ],
   "action": "copy"

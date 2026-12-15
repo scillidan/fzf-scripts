@@ -5,7 +5,7 @@
   "comment_prefixes": ["#"],
   "rules": [
     {
-      "match": "^(?P<left>.*?)\\s+#\\s+(?P<right>.+)$",
+      "match": "^(?P<left>.*?)\\s+#\\s(?P<right>.+)$",
       "display": "{left} # {right}",
       "value": "{right}"
     }
