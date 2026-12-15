@@ -4,6 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/fzf_bind.sh"
+source "$SCRIPT_DIR/fzf_paths.sh"
 
 FLAG="--multi --layout=reverse --border none --preview-border none --no-scrollbar --no-separator --inline-info --ansi"
 FZF_DEFAULT_COMMAND="rg --files"
@@ -15,59 +16,10 @@ BIND_TOGGLE_PREVIEW="--bind 'ctrl-\\:change-preview-window(right,75%,wrap,~2|rig
 PREVIEW="--preview 'bash ${SCRIPT_DIR}/fzf_preview.sh {}'"
 PREVIEW_WINDOW="--preview-window 'right,50%,wrap,~2'"
 
-FZF_CMD="fzf $FLAG $BIND_NAVIGATE $BIND_SELECT $BIND_ENTER $BIND_NVIM $BIND_SUBL $BIND_DCMD $BIND_TOGGLE_PREVIEW $PREVIEW $PREVIEW_WINDOW"
+FZF_CMD="fzf $FLAG $BIND_NAVIGATE $BIND_SELECT $BIND_ENTER $BIND_NVIM $BIND_SUBL $BIND_DOUBLECMD $BIND_TOGGLE_PREVIEW $PREVIEW $PREVIEW_WINDOW"
 
 # fzf's default filter over "rg --files" output: substring, then fuzzy fallback.
 FILTER_CMD="rg -F {q} || rg {q}"
-
-expand_path() {
-	local path="$1"
-	# Aliases are shared with Linux, so $NAME expands from the environment.
-	path="${path/#~/${HOME}}"
-	# No eval: cmd/clink-substituted Windows paths would lose backslashes.
-	path="${path//\\//}"
-	printf '%s\n' "$path" | envsubst
-}
-
-get_target_dir() {
-	local raw_dir="${1:-}"
-	if [[ -z "$raw_dir" ]]; then
-		echo "."
-		return
-	fi
-	local dir
-	dir=$(expand_path "$raw_dir")
-	if [[ -d "$dir" ]]; then
-		echo "$dir"
-	else
-		echo "Error: Directory does not exist: $dir" >&2
-		return 1
-	fi
-}
-
-show_usage() {
-	echo "Usage: fzf-files [--path <dir>] [--search <text>]"
-	echo ""
-	echo "Arguments:"
-	echo "  --path <dir>      Search in specified directory (default: current directory)"
-	echo "  --search <text>   Pre-fill the filter instead of the default substring match"
-	echo ""
-	echo "Examples:"
-	echo "  fzf-files                    # Search in current directory"
-	echo "  fzf-files --path ~/Documents # Search in specified directory"
-	echo "  fzf-files --search config    # Start with 'config' typed"
-	echo ""
-	echo "Key Bindings:"
-	echo "  Tab          Select and move down"
-	echo "  Shift-Tab    Deselect and move down"
-	echo "  Ctrl-A       Select all"
-	echo "  Ctrl-D       Deselect all"
-	echo "  Enter        Copy selected to clipboard"
-	echo "  Ctrl-T       Open in Double Commander"
-	echo "  Alt-P        Preview page up"
-	echo "  Alt-N        Preview page down"
-	echo "  Ctrl-\\       Toggle preview position"
-}
 
 main() {
 	local target_dir raw_dir="${FZF_PATH:-}" search="${FZF_SEARCH:-}"
@@ -107,7 +59,7 @@ main() {
 		esac
 	done
 
-	target_dir=$(get_target_dir "$raw_dir") || exit 1
+	target_dir=$(get_target_dir "$raw_dir" "." envsubst) || exit 1
 
 	# --search: reload the list from the query instead of letting the default fuzzy
 	# filter pre-narrow it; rg's literal-then-fuzzy fallback keeps it a superset.

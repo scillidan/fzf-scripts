@@ -8,6 +8,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/fzf_bind.sh"
+source "$SCRIPT_DIR/fzf_paths.sh"
 
 TQDIR="${TMPDIR:-/tmp}/fzf-ripgrep"
 
@@ -71,15 +72,8 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 if [[ -n "$dir" ]]; then
-	dir="${dir//\\//}"
-	# Aliases are shared with Linux, so $NAME expands from the environment.
-	dir=$(printf '%s\n' "$dir" | envsubst)
-	if [[ -d "$dir" ]]; then
-		cd "$dir"
-	else
-		echo "Error: Directory does not exist: $dir" >&2
-		exit 1
-	fi
+	target_dir=$(get_target_dir "$dir" "" envsubst) || exit 1
+	cd "$target_dir"
 fi
 
 # -- rg flags (2>&1 surfaces option errors inside fzf).
