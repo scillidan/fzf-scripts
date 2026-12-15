@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# fzf front-end for the bookmarks/cheatsheets/commands/shortcuts trees.
-# Dependencies: fzf, uv (lib/fzf_txt.py is stdlib-only).
-# My data dirs: $USERHOME/Share/files/{bookmarks,cheatsheets,commands,shortcuts}.
+# Front-end for lib/fzf_txt.py format plugins.
 
 set -euo pipefail
 
@@ -17,9 +15,7 @@ DIR_SHORTCUTS="$BASE/shortcuts"
 
 ARGS=( --multi --exclude '_cache' --exclude '_temp' )
 
-# Browser command for 'bookmarks-search'; empty = system default browser.
-# Args allowed, e.g. "qutebrowser --target tab" or "brave --new-window".
-# Use forward slashes for Windows paths.
+# Empty = system default browser; args allowed, forward slashes for Windows paths.
 SEARCH_BROWSER="${SEARCH_BROWSER:-}"
 export SEARCH_BROWSER
 
