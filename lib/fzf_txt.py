@@ -19,10 +19,33 @@ import webbrowser
 from dataclasses import dataclass
 
 
+# Launch template for TUI editors. It must open a NEW window/pane:
+# run_picker pipes fzf's stdio, so execute() children get no usable tty here.
+TERMINAL_PRESETS = {
+    "wezterm": "wezterm cli spawn -- {editor} +{line} {path}",
+    "alacritty": "alacritty -e {editor} +{line} {path}",
+}
+DEFAULT_TERMINAL = "wezterm"
+selected = os.environ.get("TERMINAL") or DEFAULT_TERMINAL
+TERMINAL_CMD = os.environ.get(
+    "TERMINAL_CMD", TERMINAL_PRESETS.get(selected, selected)
+)
+
+# Row fields: {3}=source path, {4}=line, {}=whole row; fzf quotes placeholders.
+# $EDIT / $DOUBLECMD are replaced with the helper paths.
+BINDS = (
+    "alt-v:execute-silent(bash \"$EDIT\" nvim {3} {4})+abort",
+    "alt-u:execute-silent(bash \"$EDIT\" subl {3} {4})+abort",
+    "ctrl-t:execute-silent(bash \"$DOUBLECMD\" --dir {3})+abort",
+)
+
+
 @dataclass(slots=True)
 class Entry:
     display: str
     value: str
+    path: str = ""
+    line: int = 0
 
 
 @dataclass(slots=True)
@@ -83,7 +106,7 @@ def fit(left: str, right: str, width: int) -> str:
 
 
 def terminal_width() -> int:
-    # fzf uses two columns for the pointer and needs a small right gutter.
+    # Two columns for the pointer plus a small right gutter.
     return max(40, shutil.get_terminal_size((80, 24)).columns - 4)
 
 
@@ -181,6 +204,11 @@ def normalize_fzf_args(values: list[str]) -> list[str]:
 
 
 def run_picker(command: list[str], rows: list[str]) -> subprocess.CompletedProcess:
+    # Windows fzf falls back to `cmd /s/c` for binds unless SHELL is set;
+    # Git Bash does not export it.
+    env = dict(os.environ)
+    env.setdefault("SHELL", bash_executable())
+    env.setdefault("TERMINAL_CMD", TERMINAL_CMD)
     return subprocess.run(
         command,
         input="\n".join(rows) + "\n",
@@ -188,7 +216,22 @@ def run_picker(command: list[str], rows: list[str]) -> subprocess.CompletedProce
         encoding="utf-8",
         errors="replace",
         capture_output=True,
+        env=env,
     )
+
+
+def shared_binds() -> list[str]:
+    root = Path(__file__).resolve().parent.parent
+    helpers = {
+        "$EDIT": (root / "fzf_edit.sh").as_posix(),
+        "$DOUBLECMD": (root / "fzf_doublecmd.sh").as_posix(),
+    }
+    out: list[str] = []
+    for bind in BINDS:
+        for token, path in helpers.items():
+            bind = bind.replace(token, path)
+        out.extend(("--bind", bind))
+    return out
 
 
 def select(
@@ -199,7 +242,17 @@ def select(
 ) -> list[str]:
     if not entries:
         return []
-    rows = ["\t".join((clean_field(e.display), clean_field(e.value))) for e in entries]
+    rows = [
+        "\t".join(
+            (
+                clean_field(e.display),
+                clean_field(e.value),
+                clean_field(e.path),
+                str(e.line),
+            )
+        )
+        for e in entries
+    ]
     executable = os.environ.get("FZF_BIN", "fzf")
     if not shutil.which(executable):
         raise RuntimeError("fzf was not found; install fzf or set FZF_BIN")
@@ -214,6 +267,7 @@ def select(
         "-i",
         "--delimiter=\t",
         "--with-nth=1",
+        "--accept-nth=2",
         f"--prompt={prompt}",
         # A search format's query is the text to search for, not an entry filter.
         "--query=" + (" ".join(args.query).strip() if prefill_query else ""),
@@ -224,6 +278,7 @@ def select(
         command.append("--multi")
     if args.no_sort:
         command.append("--no-sort")
+    command.extend(shared_binds())
     command.extend(fzf_args)
     process = run_picker(command, rows)
     if process.returncode in (1, 130):
@@ -232,9 +287,7 @@ def select(
         raise RuntimeError(
             process.stderr.strip() or f"fzf exited with status {process.returncode}"
         )
-    return [
-        line.split("\t", 1)[1] for line in process.stdout.splitlines() if "\t" in line
-    ]
+    return [line for line in process.stdout.splitlines() if line]
 
 
 def _powershell_clipboard(text: str, executable: str) -> bool:
@@ -384,7 +437,14 @@ def fields_for_line(line: str, rule: Rule) -> dict | None:
     return {key: (value or "") for key, value in match.groupdict().items()}
 
 
-def eval_line(line: str, fmt: FormatSpec, meta: FileMeta, width: int) -> Entry | None:
+def eval_line(
+    line: str,
+    fmt: FormatSpec,
+    meta: FileMeta,
+    width: int,
+    source: str = "",
+    lineno: int = 0,
+) -> Entry | None:
     text = line.strip()
     if not text or any(
         prefix and text.startswith(prefix) for prefix in fmt.comment_prefixes
@@ -410,7 +470,7 @@ def eval_line(line: str, fmt: FormatSpec, meta: FileMeta, width: int) -> Entry |
             display = render(rule.display or "{line}", fields)
         if rule.hide:
             display = rule.hide.sub("", display)
-        return Entry(display, value)
+        return Entry(display, value, source, lineno)
     return None
 
 
@@ -442,8 +502,8 @@ def expand_env(text: str) -> str:
 def bash_executable() -> str:
     if os.name != "nt":
         return "bash"
-    # From cmd, "bash" resolves to C:\Windows\System32\bash.exe, the WSL launcher.
-    # BASH is what bash itself exports, so it is the real one when running inside bash.
+    # From cmd, "bash" is the WSL launcher in System32; BASH is the real one
+    # when already inside bash.
     real = os.environ.get("BASH") or ""
     stub = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/bash.exe"
     if real and not (stub.is_file() and os.path.samefile(real, stub)):
@@ -459,7 +519,7 @@ def bash_executable() -> str:
 
 def action_run(values: list[str]) -> None:
     for value in values:
-        command = expand_env(re.sub(r'\\(["\\])', r"\1", value))
+        command = expand_env(value)
         status = subprocess.run([bash_executable(), "-c", command]).returncode
         if status:
             raise RuntimeError(f"Command exited with status {status}: {command}")
@@ -629,8 +689,8 @@ def run(fmt: FormatSpec, argv: list[str]) -> int:
         )
         entries: list[Entry] = []
         for path in files:
-            for line in read_lines(path):
-                entry = eval_line(line, fmt, meta_for(path), width)
+            for lineno, line in enumerate(read_lines(path), 1):
+                entry = eval_line(line, fmt, meta_for(path), width, path, lineno)
                 if entry:
                     entries.append(entry)
         if not entries:
@@ -704,6 +764,9 @@ def main() -> int:
             f"Unknown format: {argv[0]}. Available: {', '.join(sorted(formats))}",
             file=sys.stderr,
         )
+        return 2
+    if fmt.action not in (*ACTIONS, "search"):
+        print(f"Unknown action for format {fmt.id}: {fmt.action}", file=sys.stderr)
         return 2
     return run(fmt, argv[1:])
 
