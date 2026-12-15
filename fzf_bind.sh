@@ -1,7 +1,13 @@
 #!/bin/bash
-
-export BIND_NVIM="--bind 'ctrl-e:execute(nvim {+})+abort'"
-export BIND_SUBL="--bind 'alt-e:execute(subl -a {+})+abort'"
-
+# Shared bind definitions. Sourced, not executed.
 _BIND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export BIND_DCMD="--bind 'ctrl-t:execute-silent(bash \"${_BIND_DIR}/fzf_dcmd.sh\" {+})+abort'"
+
+# Git Bash does not export SHELL; without it fzf uses `cmd /s/c` on Windows.
+if [[ -z "${SHELL:-}" ]]; then
+	SHELL="$(command -v bash)"
+fi
+export SHELL
+
+export BIND_NVIM="--bind 'alt-v:execute(nvim {+})+abort'"
+export BIND_SUBL="--bind 'alt-u:execute(subl -a {+})+abort'"
+export BIND_DOUBLECMD="--bind 'ctrl-t:execute-silent(bash \"${_BIND_DIR}/fzf_doublecmd.sh\" {+})+abort'"
