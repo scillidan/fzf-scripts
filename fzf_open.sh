@@ -21,8 +21,7 @@ fi
 
 file="${files[0]}"
 
-# Fully detach: nohup + redirect all stdio, so fzf's execute() doesn't wait on
-# the child and the terminal isn't held open after fzf aborts.
+# nohup + redirect all stdio, so fzf's execute() does not wait on the child.
 detach() {
 	nohup "$@" </dev/null >/dev/null 2>&1 &
 	disown
