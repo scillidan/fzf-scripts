@@ -6,10 +6,10 @@
 | :- | :- | :- |
 | `fzf-files.sh` | fzf, rg, envsubst (gettext) | preview/open helpers below; nvim, subl, doublecmd for Ctrl-O/E/T |
 | `fzf-ripgrep.sh` | fzf, rg, bat, envsubst (gettext) | subl (Enter), nvim (Ctrl-O), doublecmd (Ctrl-T) |
-| `fzf-txt.sh` | fzf, uv | format definitions in `lib/formats/*.json`; my data trees in `~/Share/files` |
+| `fzf-txt.sh` | fzf, uv | format definitions in `lib/formats/*.json`; my data trees in `~/Share/files`; Ctrl-E/Ctrl-T/Ctrl-G open the source file/folder |
 | `fzf-sdcv.sh` | fzf, sdcv, jq | iconv on Windows (GBK to UTF-8) |
 | `fzf-tldr.sh` | fzf, tldr | |
-| `win/es-files.sh` | es.exe, Everything, fzf, git bash | preview/open helpers below |
+| `win/fzf-es.sh` | es.exe, Everything, fzf, git bash | preview/open helpers below |
 
 ## Common keys
 
