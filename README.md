@@ -11,14 +11,6 @@
 | `fzf-tldr.sh` | fzf, tldr | |
 | `win/es-files.sh` | es.exe, Everything, fzf, git bash | preview/open helpers below |
 
-`fzf-files.sh` and `win/es-files.sh` share `fzf_bind.sh`, `fzf_preview.sh`, and `fzf_open.sh`:
-
-- `fzf_preview.sh`: chafa is the renderer; bat, ffmpeg, mediainfo, pdftoppm
-  (poppler), epub-thumbnailer, glow, xan, tspin, and links are used per file type.
-- `fzf_open.sh`: qview, mpvc, sioyek, glow, tw, links, tspin, doublecmd;
-  clipboard via clip.exe, xclip, or xsel; opener via start, xdg-open, or open.
-- `fzf_bind.sh`: nvim (Ctrl-O), subl (Ctrl-E), doublecmd (Ctrl-T).
-
 ## Common keys
 
 Enter opens (or copies multiple paths), Tab selects, Ctrl-A/Ctrl-D select or deselect all, Ctrl-\ toggles the preview, Alt-P/Alt-N page the preview. `fzf-files.sh --help` prints its full list.
