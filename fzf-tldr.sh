@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Browse tldr pages in fzf and print the selected page.
 # Dependencies: fzf, tldr.
 # Based on https://dev.to/helderberto/integrating-tldr-with-fzf-2377
