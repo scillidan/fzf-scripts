@@ -1,7 +1,4 @@
 #!/bin/bash
-# Open files with appropriate applications or copy to clipboard for fzf.
-# Dependencies: doublecmd, qview, mpvc, sioyek, glow, tw, links, tspin,
-#   clipboard tool (clip.exe, xclip or xsel), opener (start, xdg-open or open)
 
 set -euo pipefail
 
@@ -24,9 +21,15 @@ fi
 
 file="${files[0]}"
 
-if [[ -d "$file" ]]; then
-	doublecmd "$file" >/dev/null 2>&1 &
+# Fully detach: nohup + redirect all stdio, so fzf's execute() doesn't wait on
+# the child and the terminal isn't held open after fzf aborts.
+detach() {
+	nohup "$@" </dev/null >/dev/null 2>&1 &
 	disown
+}
+
+if [[ -d "$file" ]]; then
+	detach doublecmd "$file"
 	exit 0
 fi
 
@@ -62,33 +65,33 @@ case "${ext,,}" in
 	clip_to_clipboard "$file"
 	;;
 .svg | .avif)
-	qview "$file"
+	detach qview "$file"
 	;;
 .mp4 | .mkv | .webm | .avi | .gif)
-	mpvc video "$file"
+	detach mpvc video "$file"
 	;;
 .mp3 | .ogg | .wav | .flac | .m4a | .m4b)
-	mpvc music "$file"
+	detach mpvc music "$file"
 	;;
 .pdf | .epub)
-	sioyek --new-window "$file"
+	detach sioyek --new-window "$file"
 	;;
 .md)
-	glow "$file"
+	detach glow "$file"
 	;;
 .csv | .tsv)
-	tw "$file"
+	detach tw "$file"
 	;;
 .html)
 	# links.cmd rewrites relative paths
 	if command -v links.cmd &>/dev/null; then
-		links.cmd "$file"
+		detach links.cmd "$file"
 	else
-		links "$file"
+		detach links "$file"
 	fi
 	;;
 .log)
-	tspin "$file"
+	detach tspin "$file"
 	;;
 *)
 	clip_to_clipboard "$file"

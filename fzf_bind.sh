@@ -1,7 +1,7 @@
 #!/bin/bash
-# Shared fzf key binds sourced by the other scripts.
-# Dependencies: nvim (Ctrl-O), subl (Ctrl-E), doublecmd (Ctrl-T).
 
-export BIND_NVIM="--bind 'ctrl-o:execute(nvim {+})+abort'"
-export BIND_SUBL="--bind 'ctrl-e:execute(subl -a {+})+abort'"
-export BIND_DCMD="--bind 'ctrl-t:execute(doublecmd {+} &)+abort'"
+export BIND_NVIM="--bind 'ctrl-e:execute(nvim {+})+abort'"
+export BIND_SUBL="--bind 'alt-e:execute(subl -a {+})+abort'"
+
+_BIND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export BIND_DCMD="--bind 'ctrl-t:execute-silent(bash \"${_BIND_DIR}/fzf_dcmd.sh\" {+})+abort'"
