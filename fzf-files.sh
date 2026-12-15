@@ -1,7 +1,4 @@
 #!/bin/bash
-# Search, preview, open files using fzf.
-# Dependencies: fzf, rg, envsubst (gettext), fzf_preview.sh, fzf_open.sh, fzf_bind.sh
-# Preview/open tools per file type: see README.md. Key binds: nvim, subl, doublecmd.
 
 set -euo pipefail
 

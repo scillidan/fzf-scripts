@@ -6,6 +6,7 @@
 # Launched without `bash` in front (clink/cmd, SendTo .sh), .bashrc cannot take
 # the options out of "$@"; split them here instead (FZF_PATH/FZF_SEARCH are set
 # by .bashrc when it saw --search/--path).
+
 set -euo pipefail
 
 search="${FZF_SEARCH:-}"

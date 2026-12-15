@@ -1,8 +1,4 @@
 #!/bin/bash
-# Interactive grep launcher: fzf + ripgrep (+ bat preview).
-# Runs on Linux and on Windows via git bash.
-# Dependencies: fzf, rg, bat, envsubst (gettext), fzf_bind.sh
-# Key binds: subl (Enter), nvim (Ctrl-O), doublecmd (Ctrl-T).
 # Usage: fzf-ripgrep.sh [--path <dir>] [--search <text>]
 #   --search pre-fills the rg query (same text as typing it after the prompt);
 #   --path <dir> searches in that directory, default is the current one.

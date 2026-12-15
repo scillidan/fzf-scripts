@@ -5,6 +5,7 @@
 
 # Launched without `bash` in front (clink/cmd, SendTo .sh), .bashrc cannot take
 # the options out of "$@"; split them here instead.
+
 search="${FZF_SEARCH:-}"
 while [[ $# -gt 0 ]]; do
 	case "$1" in

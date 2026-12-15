@@ -1,7 +1,4 @@
 #!/bin/bash
-# fzf preview helper: text, image, media, PDF, EPUB, Markdown, CSV, log, HTML.
-# Dependencies: chafa; per type: bat, ffmpeg, mediainfo, pdftoppm (poppler),
-#   epub-thumbnailer, glow, xan, tspin, links
 
 set -euo pipefail
 

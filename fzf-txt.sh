@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # fzf front-end for the bookmarks/cheatsheets/commands/shortcuts trees.
 # Dependencies: fzf, uv (lib/fzf_txt.py is stdlib-only).
-# Data dirs: $USERHOME/Share/files/{bookmarks,cheatsheets,commands,shortcuts}.
+# My data dirs: $USERHOME/Share/files/{bookmarks,cheatsheets,commands,shortcuts}.
+
 set -euo pipefail
 
 export PYTHONUTF8=1
