@@ -64,7 +64,7 @@ case "${ext,,}" in
 	clip_to_clipboard "$file"
 	;;
 .svg | .avif)
-	detach qview "$file"
+	detach imageglass "$file"
 	;;
 .mp4 | .mkv | .webm | .avi | .gif)
 	detach mpvc video "$file"
@@ -76,10 +76,10 @@ case "${ext,,}" in
 	detach sioyek --new-window "$file"
 	;;
 .md)
-	detach glow "$file"
+	glow "$file"
 	;;
 .csv | .tsv)
-	detach tw "$file"
+	tw "$file"
 	;;
 .html)
 	# links.cmd rewrites relative paths
@@ -90,7 +90,7 @@ case "${ext,,}" in
 	fi
 	;;
 .log)
-	detach tspin "$file"
+	tspin "$file"
 	;;
 *)
 	clip_to_clipboard "$file"
