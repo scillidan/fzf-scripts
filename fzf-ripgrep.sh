@@ -9,6 +9,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/fzf_bind.sh"
 source "$SCRIPT_DIR/fzf_paths.sh"
+source "$SCRIPT_DIR/fzf_exclude.sh"
 
 TQDIR="${TMPDIR:-/tmp}/fzf-ripgrep"
 
@@ -77,7 +78,7 @@ if [[ -n "$dir" ]]; then
 fi
 
 # -- rg flags (2>&1 surfaces option errors inside fzf).
-RG="rg --hidden --follow --glob !.git --column --line-number --no-heading --color=always --smart-case 2>&1"
+RG="rg --hidden --follow $FZF_RG_EXCLUDES --column --line-number --no-heading --color=always --smart-case 2>&1"
 [[ -n "${FZF_RG_EXTRA:-}" ]] && RG="$RG $FZF_RG_EXTRA"
 
 # -- Reload guard: "echo {q} |" is exactly 2 chars when empty; grep '..' needs 3+.

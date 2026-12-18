@@ -5,9 +5,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/fzf_bind.sh"
 source "$SCRIPT_DIR/fzf_paths.sh"
+source "$SCRIPT_DIR/fzf_exclude.sh"
 
 FLAG="--multi --layout=reverse --border none --preview-border none --no-scrollbar --no-separator --inline-info --ansi"
-FZF_DEFAULT_COMMAND="rg --files"
+FZF_DEFAULT_COMMAND="rg --files $FZF_RG_EXCLUDES"
+export FZF_DEFAULT_COMMAND
 BIND_NAVIGATE="--bind 'alt-p:preview-page-up,alt-n:preview-page-down'"
 BIND_SELECT="--bind 'tab:select+down,btab:deselect+down,ctrl-a:select-all,ctrl-d:deselect-all'"
 BIND_ENTER="--bind 'enter:execute(bash \"${SCRIPT_DIR}/fzf_open.sh\" {+})+abort'"
@@ -19,7 +21,7 @@ PREVIEW_WINDOW="--preview-window 'right,50%,wrap,~2'"
 FZF_CMD="fzf $FLAG $BIND_NAVIGATE $BIND_SELECT $BIND_ENTER $BIND_NVIM $BIND_SUBL $BIND_DOUBLECMD $BIND_TOGGLE_PREVIEW $PREVIEW $PREVIEW_WINDOW"
 
 # fzf's default filter over "rg --files" output: substring, then fuzzy fallback.
-FILTER_CMD="rg -F {q} || rg {q}"
+FILTER_CMD="rg $FZF_RG_EXCLUDES -F {q} || rg $FZF_RG_EXCLUDES {q}"
 
 main() {
 	local target_dir raw_dir="${FZF_PATH:-}" search="${FZF_SEARCH:-}"

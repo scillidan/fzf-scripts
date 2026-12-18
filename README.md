@@ -14,3 +14,7 @@
 ## Common keys
 
 Enter opens (or copies multiple paths), Tab selects, Ctrl-A/Ctrl-D select or deselect all, Ctrl-\ toggles the preview, Alt-P/Alt-N page the preview. `fzf-files.sh --help` prints its full list.
+
+## Shared exclusions
+
+`fzf-files.sh`, `fzf-ripgrep.sh` and `win/fzf-es.sh` read [`fzf_exclude.conf`](fzf_exclude.conf). Use one pattern per line: directories end in `/`, file patterns use `*` or `?`, and lines starting with `#` are comments. Patterns match at any depth.

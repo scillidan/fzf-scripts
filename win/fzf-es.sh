@@ -6,13 +6,14 @@ THIS_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT_DIR="$(cd "$THIS_SCRIPT_DIR/.." && pwd)"
 source "$SCRIPT_DIR/fzf_bind.sh"
 source "$SCRIPT_DIR/fzf_paths.sh"
+source "$SCRIPT_DIR/fzf_exclude.sh"
 MAX_RESULTS=5000
 IPC_WAIT_SECONDS=60
 win2posix() {
 	sed -E 's#^([A-Za-z]):#/\L\1\E#; s#\\#/#g'
 }
-# Mirrors the GUI's hidden/system exclusion at search time (index exclusions are applied by Everything itself).
-ES_GUI_FILTER=("!attrib:h" "!attrib:s")
+# Hide hidden/system items and apply shared exclusions on every search.
+ES_GUI_FILTER=("!attrib:h" "!attrib:s" "${FZF_ES_EXCLUDES[@]}")
 
 # --list: print matches; called by fzf reload on every keystroke.
 if [[ "${1:-}" == "--list" ]]; then
