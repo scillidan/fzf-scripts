@@ -10,8 +10,10 @@ while IFS= read -r pattern || [[ -n "$pattern" ]]; do
 	if [[ "$pattern" == */ ]]; then
 		dir="${pattern%/}"
 		glob="!**/$dir/**"
+		# es.exe's positional parser mangles argv quotes; use unquoted terms and ? for spaces.
+		es_dir="${dir// /?}"
 		# Everything needs separate terms for the folder itself and its contents.
-		FZF_ES_EXCLUDES+=("!folder:wfn:\"$dir\"" "!\"\\$dir\\\"")
+		FZF_ES_EXCLUDES+=("!folder:wfn:$es_dir" "!\\$es_dir\\")
 	else
 		glob="!$pattern"
 		FZF_ES_EXCLUDES+=("!$pattern")
