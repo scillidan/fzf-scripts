@@ -27,7 +27,7 @@ fi
 FLAG="--multi --layout=reverse --border none --preview-border none --no-scrollbar --no-separator --inline-info --ansi"
 BIND_NAVIGATE="--bind 'alt-p:preview-page-up,alt-n:preview-page-down'"
 BIND_SELECT="--bind 'tab:select+down,btab:deselect+down,ctrl-a:select-all,ctrl-d:deselect-all'"
-BIND_ENTER="--bind 'enter:execute(bash \"${SCRIPT_DIR}/fzf_open.sh\" {+})+abort'"
+BIND_ENTER="--bind 'enter:become(bash \"${SCRIPT_DIR}/fzf_open.sh\" {+})'"
 BIND_RELOAD="--bind 'change:reload(bash \"${THIS_SCRIPT_DIR}/fzf-es.sh\" --list {q})'"
 BIND_TOGGLE_PREVIEW="--bind 'ctrl-\\:change-preview-window(up,60%,border-bottom,+{2}+3/3,~2|right,60%,wrap,~2)'"
 PREVIEW="--preview 'bash ${SCRIPT_DIR}/fzf_preview.sh {}'"
