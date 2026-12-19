@@ -5,8 +5,21 @@ set -euo pipefail
 [[ $# -eq 0 ]] && exit 0
 
 files=("$@")
+copy_only=0
 
-if [[ ${#files[@]} -gt 1 ]]; then
+if [[ "${files[0]}" == "--ripgrep" ]]; then
+	copy_only=1
+	lines=()
+	for match in "${files[@]:1}"; do
+		rest="${match#*:}"
+		rest="${rest#*:}"
+		lines+=("${rest#*:}")
+	done
+	files=("${lines[@]}")
+fi
+
+if ((copy_only)) || [[ ${#files[@]} -gt 1 ]]; then
+	((${#files[@]})) || exit 0
 	if command -v clip.exe &>/dev/null; then
 		printf '%s\n' "${files[@]}" | clip.exe
 	elif command -v xclip &>/dev/null; then

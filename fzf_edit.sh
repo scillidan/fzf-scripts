@@ -1,5 +1,6 @@
 #!/bin/bash
 # Open nvim/subl at a source line. Args: <nvim|subl> <path> [line]
+# Sublime also accepts rg rows: subl --ripgrep <path:line:column:text>...
 
 set -euo pipefail
 mode="${1:-}" path="${2:-}" line="${3:-1}"
@@ -8,6 +9,18 @@ mode="${1:-}" path="${2:-}" line="${3:-1}"
 
 detach() { nohup "$@" </dev/null >/dev/null 2>&1 & disown; }
 win_path() { cygpath -w "$path" 2>/dev/null || printf '%s\n' "$path"; }
+
+if [[ "$mode" == "subl" && "$path" == "--ripgrep" ]]; then
+	shift 2
+	targets=()
+	for match in "$@"; do
+		IFS=: read -r path line _ <<<"$match"
+		[[ "$line" =~ ^[0-9]+$ ]] || line=1
+		targets+=("$(win_path):${line}")
+	done
+	((${#targets[@]})) && detach subl -a "${targets[@]}"
+	exit 0
+fi
 
 case "$mode" in
 nvim) editor=(nvim) ;;
