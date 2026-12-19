@@ -5,7 +5,7 @@
 | Command | Required | Optional / per file type |
 | :- | :- | :- |
 | `fzf-files.sh` | fzf, rg, envsubst (gettext) | preview/open helpers below; nvim, subl, doublecmd for Ctrl-O/E/T |
-| `fzf-ripgrep.sh` | fzf, rg, bat, envsubst (gettext) | subl (Enter), nvim (Ctrl-O), doublecmd (Ctrl-T) |
+| `fzf-ripgrep.sh` | fzf, rg, bat, envsubst (gettext) | subl (Alt-U), nvim (Ctrl-O), doublecmd (Ctrl-T) |
 | `fzf-txt.sh` | fzf, uv | format definitions in `lib/formats/*.json`; my data trees in `~/Share/files`; Ctrl-E/Ctrl-T/Ctrl-G open the source file/folder |
 | `fzf-sdcv.sh` | fzf, sdcv, jq | iconv on Windows (GBK to UTF-8) |
 | `fzf-tldr.sh` | fzf, tldr | |
@@ -13,7 +13,7 @@
 
 ## Common keys
 
-Enter opens (or copies multiple paths), Tab selects, Ctrl-A/Ctrl-D select or deselect all, Ctrl-\ toggles the preview, Alt-P/Alt-N page the preview. `fzf-files.sh --help` prints its full list.
+`fzf-files.sh`: Enter opens (or copies multiple paths). `fzf-ripgrep.sh`: Enter copies the selected source lines; Alt-U opens all selected matches at their lines in Sublime. Tab selects, Ctrl-A/Ctrl-D select or deselect all, Ctrl-\ toggles the preview, Alt-P/Alt-N page the preview. `fzf-files.sh --help` prints its full list.
 
 ## Shared exclusions
 

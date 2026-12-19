@@ -85,7 +85,7 @@ RG="rg --hidden --follow $FZF_RG_EXCLUDES --column --line-number --no-heading --
 RELOAD="echo {q} | grep -q .. && $RG {q} || true"
 
 # -- fzf on top, preview at the bottom, filling the whole terminal.
-FLAG="--ansi --disabled --delimiter : --height 100% --layout=reverse --border none --preview-border none --no-scrollbar --no-separator --inline-info"
+FLAG="--multi --ansi --disabled --delimiter : --height 100% --layout=reverse --border none --preview-border none --no-scrollbar --no-separator --inline-info"
 PREVIEW="--preview 'bat --force-colorization --style=numbers --highlight-line {2} {1}'"
 PREVIEW_WINDOW="--preview-window 'down,66%,border-top,+{2}+3/3,~2'"
 
@@ -94,13 +94,17 @@ PREVIEW_WINDOW="--preview-window 'down,66%,border-top,+{2}+3/3,~2'"
 BIND_MODE="--bind 'start:reload($RELOAD)+unbind(ctrl-r)' --bind 'change:reload($RELOAD)'"
 BIND_MODE="$BIND_MODE --bind 'ctrl-f:unbind(change,ctrl-f)+change-prompt(fzf> )+enable-search+rebind(ctrl-r)+transform-query(bash $SCRIPT_DIR/fzf-ripgrep.sh --tq f {q})'"
 BIND_MODE="$BIND_MODE --bind 'ctrl-r:unbind(ctrl-r)+change-prompt(rg> )+disable-search+rebind(change,ctrl-f)+transform-query(bash $SCRIPT_DIR/fzf-ripgrep.sh --tq r {q})+reload($RELOAD)'"
-BIND_ENTER="--bind 'enter:execute(subl -a {1}:{2})' --bind 'alt-enter:execute(subl -a {1}:{2})+abort'"
+BIND_ENTER="--bind 'enter:execute-silent(bash \"${SCRIPT_DIR}/fzf_open.sh\" --ripgrep {+})+abort'"
+BIND_SELECT="--bind 'tab:select+down,btab:deselect+down,ctrl-a:select-all,ctrl-d:deselect-all'"
+# Shared path binds cannot parse rg rows; use source-aware editor helpers.
+BIND_NVIM="--bind 'alt-v:execute(bash \"${SCRIPT_DIR}/fzf_edit.sh\" nvim {1} {2})+abort'"
+BIND_SUBL="--bind 'alt-u:execute-silent(bash \"${SCRIPT_DIR}/fzf_edit.sh\" subl --ripgrep {+})+abort'"
 BIND_NAV="--bind 'ctrl-o:execute(nvim +{2} {1})+abort,ctrl-k:preview-up,ctrl-j:preview-down,ctrl-h:preview-page-up,ctrl-l:preview-page-down'"
 # -- Non-default spec first: fzf starts the cycle at index 0, so putting the
 #    default (66%) first would make the first press a no-op.
 BIND_TOGGLE="--bind 'ctrl-\\:change-preview-window(down,80%,border-top,+{2}+3/3,~2|down,66%,border-top,+{2}+3/3,~2)'"
 
-FZF_CMD="fzf $FLAG --prompt 'rg> ' --query $(printf '%q' "$query") $PREVIEW $PREVIEW_WINDOW $BIND_MODE $BIND_ENTER $BIND_NVIM $BIND_SUBL $BIND_NAV $BIND_TOGGLE"
+FZF_CMD="fzf $FLAG --prompt 'rg> ' --query $(printf '%q' "$query") $PREVIEW $PREVIEW_WINDOW $BIND_MODE $BIND_ENTER $BIND_SELECT $BIND_NVIM $BIND_SUBL $BIND_NAV $BIND_TOGGLE"
 
 rm -rf "$TQDIR"
 eval "$FZF_CMD"
