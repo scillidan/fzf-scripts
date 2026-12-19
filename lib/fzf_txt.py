@@ -220,6 +220,38 @@ def run_picker(command: list[str], rows: list[str]) -> subprocess.CompletedProce
     )
 
 
+# fzf rejects "ctrl-enter" (unsupported key); alt-enter is the closest chord.
+OPEN_URL_KEY = "alt-enter"
+_expect_cache: dict[str, str] = {}
+
+
+def fzf_expect_key(executable: str) -> str:
+    """Key fzf accepts for --expect: ctrl-enter if supported, else alt-enter."""
+    if executable in _expect_cache:
+        return _expect_cache[executable]
+    found = ""
+    for key in ("ctrl-enter", OPEN_URL_KEY):
+        probe = subprocess.run(
+            [executable, "--filter=", f"--expect={key}"],
+            input="",
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+        )
+        if probe.returncode != 2:
+            found = key
+            break
+    _expect_cache[executable] = found
+    return found
+
+
+def raw_url(value: str) -> str:
+    """Bookmark line -> URL with an empty search query (blank %s)."""
+    parts = value.strip().split(None, 1)
+    return parts[0].replace("%s", "") if parts else ""
+
+
 def shared_binds() -> list[str]:
     root = Path(__file__).resolve().parent.parent
     helpers = {
@@ -239,9 +271,10 @@ def select(
     args: argparse.Namespace,
     prompt: str,
     prefill_query: bool = True,
-) -> list[str]:
+) -> tuple[list[str], bool]:
+    """Return (values, opened); opened is True when the open-URL chord fired."""
     if not entries:
-        return []
+        return [], False
     rows = [
         "\t".join(
             (
@@ -268,6 +301,7 @@ def select(
         "--delimiter=\t",
         "--with-nth=1",
         "--accept-nth=2",
+        "--print-query",
         f"--prompt={prompt}",
         # A search format's query is the text to search for, not an entry filter.
         "--query=" + (" ".join(args.query).strip() if prefill_query else ""),
@@ -278,16 +312,24 @@ def select(
         command.append("--multi")
     if args.no_sort:
         command.append("--no-sort")
+    expect = fzf_expect_key(executable)
+    if expect:
+        command.append(f"--expect={expect}")
     command.extend(shared_binds())
     command.extend(fzf_args)
     process = run_picker(command, rows)
     if process.returncode in (1, 130):
-        return []
+        return [], False
     if process.returncode:
         raise RuntimeError(
             process.stderr.strip() or f"fzf exited with status {process.returncode}"
         )
-    return [line for line in process.stdout.splitlines() if line]
+    # Output order with --print-query [--expect]: query, [expect key], then values.
+    lines = process.stdout.splitlines()[1:]  # drop the echoed query
+    opened = bool(expect) and bool(lines) and lines[0] == expect
+    if expect:
+        lines = lines[1:]
+    return [line for line in lines if line], opened
 
 
 def _powershell_clipboard(text: str, executable: str) -> bool:
@@ -696,7 +738,17 @@ def run(fmt: FormatSpec, argv: list[str]) -> int:
         if not entries:
             raise RuntimeError(f"No {fmt.id} entries found")
         args.query = [args.search] if args.search is not None else args.query
-        values = select(entries, args, f"{fmt.title}> ", fmt.action != "search")
+        values, open_url = select(
+            entries, args, f"{fmt.title}> ", fmt.action != "search"
+        )
+        if open_url:
+            urls = [raw_url(value) for value in values]
+            if args.print_only:
+                print("\n".join(urls))
+            else:
+                for url in urls:
+                    open_in_browser(url)
+            return 0
         if not values:
             return 0
         if fmt.action == "search":
