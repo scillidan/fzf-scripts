@@ -34,9 +34,9 @@ done
 
 # sdcv.exe on Windows outputs GBK in -n mode, needs conversion
 if [[ "$(uname -s)" == MINGW* ]] || [[ "$(uname -s)" == MSYS* ]]; then
-	SDCV_PREVIEW='sdcv {q} -n | iconv -f gbk -t utf-8'
+	SDCV_PREVIEW='if [[ -z {q} || -z {} ]]; then :; elif [[ {} == "*" ]]; then sdcv {q} -n; else sdcv {q} -n -u {}; fi | iconv -f gbk -t utf-8'
 else
-	SDCV_PREVIEW='sdcv {q} -n'
+	SDCV_PREVIEW='if [[ -z {q} || -z {} ]]; then :; elif [[ {} == "*" ]]; then sdcv {q} -n; else sdcv {q} -n -u {}; fi'
 fi
 
 true | fzf \
@@ -45,8 +45,9 @@ true | fzf \
 	--no-scrollbar \
 	--layout=reverse \
 	--disabled \
+	--with-shell "bash -c" \
 	--query "$search" \
 	--bind "start:refresh-preview" \
-	--bind "change:reload:sdcv {q} -n --json | jq [.[].dict] -r | jq unique[] -r" \
+	--bind "change:reload:printf '*\n'; sdcv {q} -n --json | jq [.[].dict] -r | jq unique[] -r" \
 	--preview "$SDCV_PREVIEW | sed 1,4d" \
 	--preview-window=down:90%:wrap,~2
