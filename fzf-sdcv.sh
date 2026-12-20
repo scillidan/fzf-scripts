@@ -45,9 +45,11 @@ true | fzf \
 	--no-scrollbar \
 	--layout=reverse \
 	--disabled \
+	--track \
+	--id-nth 1.. \
 	--with-shell "bash -c" \
 	--query "$search" \
 	--bind "start:refresh-preview" \
-	--bind "change:reload:printf '*\n'; sdcv {q} -n --json | jq [.[].dict] -r | jq unique[] -r" \
+	--bind "change:reload-sync:printf '*\n'; sdcv {q} -n --json | jq [.[].dict] -r | jq unique[] -r" \
 	--preview "$SDCV_PREVIEW | sed 1,4d" \
 	--preview-window=down:90%:wrap,~2
