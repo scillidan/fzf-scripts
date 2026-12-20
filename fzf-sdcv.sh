@@ -9,6 +9,10 @@
 
 set -euo pipefail
 
+# Remember the pre-reload dictionary so load can fall back to * if it disappears.
+selection_file=$(mktemp)
+trap 'rm -f "$selection_file"' EXIT
+
 search="${FZF_SEARCH:-}"
 while [[ $# -gt 0 ]]; do
 	case "$1" in
@@ -50,6 +54,7 @@ true | fzf \
 	--with-shell "bash -c" \
 	--query "$search" \
 	--bind "start:refresh-preview" \
-	--bind "change:reload-sync:printf '*\n'; sdcv {q} -n --json | jq [.[].dict] -r | jq unique[] -r" \
+	--bind "load:transform:if [[ {} != \"\$(cat '$selection_file')\" ]]; then printf first; fi" \
+	--bind "change:reload-sync:printf '%s' {} > '$selection_file'; printf '*\n'; sdcv {q} -n --json | jq [.[].dict] -r | jq unique[] -r" \
 	--preview "$SDCV_PREVIEW | sed 1,4d" \
 	--preview-window=down:90%:wrap,~2
