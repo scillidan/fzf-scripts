@@ -1,6 +1,6 @@
 #!/bin/bash
 # Interactive StarDict lookup: sdcv + jq in fzf, dictionary names refresh on type.
-# Dependencies: fzf, sdcv, jq; iconv on Windows (GBK -> UTF-8).
+# Dependencies: fzf, sdcv, jq, awk.
 # Based on https://github.com/Dushistov/sdcv#integration-with-fzf
 
 # Launched without `bash` in front (clink/cmd, SendTo .sh), .bashrc cannot take
@@ -8,6 +8,12 @@
 # by .bashrc when it saw --search/--path).
 
 set -euo pipefail
+
+if [[ -z "${STARDICT_DATA_DIR:-}" && -d "$HOME/.local/share/stardict" ]]; then
+	export STARDICT_DATA_DIR="$HOME/.local/share/stardict"
+fi
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 # Remember the pre-reload dictionary so load can fall back to * if it disappears.
 selection_file=$(mktemp)
@@ -36,12 +42,9 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-# sdcv.exe on Windows outputs GBK in -n mode, needs conversion
-if [[ "$(uname -s)" == MINGW* ]] || [[ "$(uname -s)" == MSYS* ]]; then
-	SDCV_PREVIEW='if [[ -z {q} || -z {} ]]; then :; elif [[ {} == "*" ]]; then sdcv {q} -n; else sdcv {q} -n -u {}; fi | iconv -f gbk -t utf-8'
-else
-	SDCV_PREVIEW='if [[ -z {q} || -z {} ]]; then :; elif [[ {} == "*" ]]; then sdcv {q} -n; else sdcv {q} -n -u {}; fi'
-fi
+# Force UTF-8 before sdcv renders text; iconv cannot undo GBK fallback escapes.
+SDCV_PREVIEW='if [[ -z {q} || -z {} ]]; then :; elif [[ {} == "*" ]]; then sdcv -0 -1 {q} -n; else sdcv -0 -1 {q} -n -u {}; fi'
+SDCV_PREVIEW+=" | awk -f '$script_dir/fzf-sdcv.awk'"
 
 true | fzf \
 	--border=none \
@@ -55,6 +58,7 @@ true | fzf \
 	--query "$search" \
 	--bind "start:refresh-preview" \
 	--bind "load:transform:if [[ {} != \"\$(cat '$selection_file')\" ]]; then printf first; fi" \
-	--bind "change:reload-sync:printf '%s' {} > '$selection_file'; printf '*\n'; sdcv {q} -n --json | jq [.[].dict] -r | jq unique[] -r" \
-	--preview "$SDCV_PREVIEW | sed 1,4d" \
-	--preview-window=down:90%:wrap,~2
+	--bind "change:reload-sync:printf '%s' {} > '$selection_file'; printf '*\n'; sdcv -0 -1 {q} -n --json | jq [.[].dict] -r | jq unique[] -r" \
+	--preview "$SDCV_PREVIEW" \
+	--preview-window=down:80%:wrap,~2 \
+	>/dev/null
