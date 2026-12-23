@@ -20,4 +20,4 @@ while IFS= read -r pattern || [[ -n "$pattern" ]]; do
 	fi
 	printf -v quoted '%q' "$glob"
 	FZF_RG_EXCLUDES+="--glob $quoted "
-done <"$_FZF_EXCLUDE_DIR/fzf_exclude.conf"
+done <"$_FZF_EXCLUDE_DIR/data/fzf_exclude.conf"

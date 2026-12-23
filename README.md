@@ -17,4 +17,4 @@
 
 ## Shared exclusions
 
-`fzf-files.sh`, `fzf-ripgrep.sh` and `win/fzf-es.sh` read [`fzf_exclude.conf`](fzf_exclude.conf). Use one pattern per line: directories end in `/`, file patterns use `*` or `?`, and lines starting with `#` are comments. Patterns match at any depth.
+`fzf-files.sh`, `fzf-ripgrep.sh` and `win/fzf-es.sh` read [`fzf_exclude.conf`](data/fzf_exclude.conf). Use one pattern per line: directories end in `/`, file patterns use `*` or `?`, and lines starting with `#` are comments. Patterns match at any depth.
