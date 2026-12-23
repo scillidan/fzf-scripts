@@ -44,7 +44,7 @@ done
 
 # Force UTF-8 before sdcv renders text; iconv cannot undo GBK fallback escapes.
 SDCV_PREVIEW='if [[ -z {q} || -z {} ]]; then :; elif [[ {} == "*" ]]; then sdcv -0 -1 {q} -n; else sdcv -0 -1 {q} -n -u {}; fi'
-SDCV_PREVIEW+=" | awk -f '$script_dir/fzf-sdcv.awk'"
+SDCV_PREVIEW+=" | awk -f '$script_dir/lib/fzf-sdcv.awk'"
 
 true | fzf \
 	--border=none \
