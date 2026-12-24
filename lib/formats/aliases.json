@@ -1,0 +1,14 @@
+{
+  "id": "aliases",
+  "title": "Aliases",
+  "includes": ["*.yaml"],
+  "comment_prefixes": ["#"],
+  "rules": [
+    {
+      "match": "^(?P<left>[^\\s#][^:]*?):\\s*(?P<right>.*)$",
+      "display": "{line}",
+      "value": "{line}"
+    }
+  ],
+  "action": "copy"
+}
