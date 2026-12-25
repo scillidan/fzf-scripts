@@ -10,4 +10,4 @@ export SHELL
 
 export BIND_NVIM="--bind 'alt-v:execute(nvim {+})+abort'"
 export BIND_SUBL="--bind 'alt-u:execute(subl -a {+})+abort'"
-export BIND_DOUBLECMD="--bind 'ctrl-t:execute-silent(bash \"${_BIND_DIR}/fzf_doublecmd.sh\" {+})+abort'"
+export BIND_DOUBLECMD="--bind 'ctrl-g:execute-silent(bash \"${_BIND_DIR}/fzf_doublecmd.sh\" {+})+abort'"
