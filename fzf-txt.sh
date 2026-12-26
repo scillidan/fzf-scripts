@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Front-end for lib/fzf_txt.py format plugins.
 
 set -euo pipefail

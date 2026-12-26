@@ -221,6 +221,7 @@ trap 'rm -rf "$shim_dir"' EXIT
 	for g in "${globs[@]}"; do
 		printf ' %q' "$g"
 	done
+	# shellcheck disable=SC2016 # "$1" is literal text in the generated script
 	printf ' -- "$1"'
 	for p in "${path_args[@]}"; do
 		printf ' %q' "$p"
@@ -281,14 +282,15 @@ export WRAP_SEARCH_SH="$shim_dir/search.sh"
 export WRAP_SHIM_DIR="$shim_dir"
 export WRAP_SCRIPT="$SCRIPT_DIR/fzf-rga.sh"
 
-if command -v cygpath &>/dev/null && uname -a | grep -qiE 'mingw|msys|cygwin'; then
+if command -v cygpath &>/dev/null && grep -qiE 'mingw|msys|cygwin' <<<"$(uname -a)"; then
 	# Native rga-fzf.exe calls Command::new("fzf") which only resolves fzf.exe on Windows.
 	cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/rga-fzf-wrapper"
 	mkdir -p "$cache_dir"
 	# Bump the version if the forwarder source changes (the cache is reused).
 	fwd_exe="$cache_dir/fzf-v1.exe"
 	if [[ ! -x "$fwd_exe" ]]; then
-		export FWD_EXE_OUT="$(cygpath -w "$fwd_exe")"
+		FWD_EXE_OUT="$(cygpath -w "$fwd_exe")"
+		export FWD_EXE_OUT
 		cat >"$shim_dir/fwd.ps1" <<'PS1'
 $ErrorActionPreference = 'Stop'
 $src = @'
@@ -346,8 +348,10 @@ PS1
 	fi
 	# ln -s in MSYS creates text links by default; use a real copy for CreateProcess.
 	cp -f "$fwd_exe" "$shim_dir/fzf.exe"
-	export RGA_FZF_WRAP_SH="$(cygpath -m "$shim_dir/fzf")"
-	export RGA_FZF_WRAP_BASH="$(cygpath -w "$(command -v bash)")"
+	RGA_FZF_WRAP_SH="$(cygpath -m "$shim_dir/fzf")"
+	export RGA_FZF_WRAP_SH
+	RGA_FZF_WRAP_BASH="$(cygpath -w "$(command -v bash)")"
+	export RGA_FZF_WRAP_BASH
 fi
 export PATH="$shim_dir:$PATH"
 

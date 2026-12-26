@@ -61,16 +61,6 @@ clip_to_clipboard() {
 	fi
 }
 
-open_file() {
-	if command -v start &>/dev/null; then
-		start "" "$@"
-	elif command -v xdg-open &>/dev/null; then
-		xdg-open "$@"
-	elif command -v open &>/dev/null; then
-		open "$@"
-	fi
-}
-
 case "${ext,,}" in
 .png | .jpg | .jpeg | .bmp | .tiff | .tif | .webp | .ico)
 	# open_file "$file"

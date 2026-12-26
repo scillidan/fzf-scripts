@@ -7,7 +7,10 @@ mode="${1:-}" path="${2:-}" line="${3:-1}"
 [[ -n "$path" ]] || exit 0
 [[ "$line" =~ ^[0-9]+$ ]] || line=1
 
-detach() { nohup "$@" </dev/null >/dev/null 2>&1 & disown; }
+detach() {
+	nohup "$@" </dev/null >/dev/null 2>&1 &
+	disown
+}
 win_path() { cygpath -w "$path" 2>/dev/null || printf '%s\n' "$path"; }
 
 if [[ "$mode" == "subl" && "$path" == "--ripgrep" ]]; then

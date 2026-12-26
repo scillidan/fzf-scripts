@@ -67,7 +67,8 @@ main() {
 	target_dir=$(get_target_dir "${1:-}" "") || exit 1
 	ensure_everything
 	if [[ -n "$target_dir" ]]; then
-		export ES_PATH="$(cygpath -w "$target_dir" 2>/dev/null || echo "$target_dir")"
+		ES_PATH="$(cygpath -w "$target_dir" 2>/dev/null || echo "$target_dir")"
+		export ES_PATH
 	fi
 	local initial
 	if [[ -n "${ES_PATH:-}" ]]; then
