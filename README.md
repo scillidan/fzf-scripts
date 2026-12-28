@@ -5,6 +5,7 @@
 | Command | Required | Optional / per file type |
 | :- | :- | :- |
 | `fzf-files.sh` | fzf, rg, envsubst (gettext) | preview/open helpers below; nvim, subl, doublecmd for Ctrl-O/E/G |
+| `fzf-opencode.sh` | OpenCode V2, fzf, jq | clip.exe, xclip, or xsel for clipboard; `--session\|--project` modes |
 | `fzf-ripgrep.sh` | fzf, rg, bat, envsubst (gettext) | subl (Alt-U), nvim (Ctrl-O), doublecmd (Ctrl-G) |
 | `fzf-rga.sh` | fzf, rga-fzf, rga, poppler pdftotext, envsubst; PowerShell on Windows (builds a cached `fzf.exe` shim once) | sioyek (Alt-O), pdfcraft (Alt-P), doublecmd (Ctrl-G); Enter copies selected file paths. Wraps `rga-fzf` with `--search`, repeatable multi `--path`, `--whitelist`/`--blacklist` globs |
 | `fzf-txt.sh` | fzf, uv | format definitions in `lib/formats/*.json`; my data trees in `~/Share/files`; Ctrl-E/Ctrl-T/Ctrl-G open the source file/folder |
@@ -14,7 +15,7 @@
 
 ## Common keys
 
-`fzf-files.sh`: Enter opens (or copies multiple paths). `fzf-ripgrep.sh`: Enter copies the selected source lines; Alt-U opens all selected matches at their lines in Sublime. Tab selects, Ctrl-A/Ctrl-D select or deselect all, Ctrl-\ toggles the preview, Alt-P/Alt-N page the preview. `fzf-files.sh --help` prints its full list.
+`fzf-files.sh`: Enter opens (or copies multiple paths). `fzf-ripgrep.sh`: Enter copies the selected source lines; Alt-U opens all selected matches at their lines in Sublime. `fzf-opencode.sh`: Enter copies the session ID or project path; Alt-Enter resumes the session or continues the project. Tab selects, Ctrl-A/Ctrl-D select or deselect all, Ctrl-\ toggles the preview, Alt-P/Alt-N page the preview. `fzf-files.sh --help` prints its full list.
 
 ## Shared exclusions
 
