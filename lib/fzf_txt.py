@@ -7,7 +7,6 @@ import base64
 import fnmatch
 import json
 import os
-from pathlib import Path
 import re
 import shlex
 import shutil
@@ -17,7 +16,7 @@ import unicodedata
 import urllib.parse
 import webbrowser
 from dataclasses import dataclass
-
+from pathlib import Path
 
 # Launch template for TUI editors. It must open a NEW window/pane:
 # run_picker pipes fzf's stdio, so execute() children get no usable tty here.
@@ -27,16 +26,14 @@ TERMINAL_PRESETS = {
 }
 DEFAULT_TERMINAL = "wezterm"
 selected = os.environ.get("TERMINAL") or DEFAULT_TERMINAL
-TERMINAL_CMD = os.environ.get(
-    "TERMINAL_CMD", TERMINAL_PRESETS.get(selected, selected)
-)
+TERMINAL_CMD = os.environ.get("TERMINAL_CMD", TERMINAL_PRESETS.get(selected, selected))
 
 # Row fields: {3}=source path, {4}=line, {}=whole row; fzf quotes placeholders.
 # $EDIT / $DOUBLECMD are replaced with the helper paths.
 BINDS = (
-    "alt-v:execute-silent(bash \"$EDIT\" nvim {3} {4})+abort",
-    "alt-u:execute-silent(bash \"$EDIT\" subl {3} {4})+abort",
-    "ctrl-t:execute-silent(bash \"$DOUBLECMD\" --dir {3})+abort",
+    'alt-v:execute-silent(bash "$EDIT" nvim {3} {4})+abort',
+    'alt-u:execute-silent(bash "$EDIT" subl {3} {4})+abort',
+    'ctrl-t:execute-silent(bash "$DOUBLECMD" --dir {3})+abort',
 )
 
 
@@ -211,6 +208,7 @@ def run_picker(command: list[str], rows: list[str]) -> subprocess.CompletedProce
     env.setdefault("TERMINAL_CMD", TERMINAL_CMD)
     return subprocess.run(
         command,
+        check=False,
         input="\n".join(rows) + "\n",
         text=True,
         encoding="utf-8",
@@ -233,6 +231,7 @@ def fzf_expect_key(executable: str) -> str:
     for key in ("ctrl-enter", OPEN_URL_KEY):
         probe = subprocess.run(
             [executable, "--filter=", f"--expect={key}"],
+            check=False,
             input="",
             text=True,
             encoding="utf-8",
@@ -341,7 +340,6 @@ def _powershell_clipboard(text: str, executable: str) -> bool:
         "Set-Clipboard -Value $t"
     )
     options: dict = {
-        "check": True,
         "stdout": subprocess.DEVNULL,
         "stderr": subprocess.DEVNULL,
     }
@@ -349,7 +347,9 @@ def _powershell_clipboard(text: str, executable: str) -> bool:
         options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
         subprocess.run(
-            [executable, "-NoProfile", "-NonInteractive", "-Command", script], **options
+            [executable, "-NoProfile", "-NonInteractive", "-Command", script],
+            check=True,
+            **options,
         )
         return True
     except (OSError, subprocess.CalledProcessError):
@@ -562,7 +562,9 @@ def bash_executable() -> str:
 def action_run(values: list[str]) -> None:
     for value in values:
         command = expand_env(value)
-        status = subprocess.run([bash_executable(), "-c", command]).returncode
+        status = subprocess.run(
+            [bash_executable(), "-c", command], check=False
+        ).returncode
         if status:
             raise RuntimeError(f"Command exited with status {status}: {command}")
 
@@ -580,6 +582,7 @@ def prompt_query() -> str:
     ]
     process = subprocess.run(
         command,
+        check=False,
         input="",
         text=True,
         encoding="utf-8",

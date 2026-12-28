@@ -12,7 +12,7 @@ steps {
   ["ruff-format"] = (Builtins.ruff_format) { depends = "ruff" }
 
   ["shfmt"] = Builtins.shfmt
-  ["shellcheck"] = Builtins.shellcheck
+  ["shellcheck"] = (Builtins.shellcheck) { check = "shellcheck -x {{files}}" }
 
   ["trailing-whitespace"] = Builtins.trailing_whitespace
   ["newlines"] = Builtins.newlines
