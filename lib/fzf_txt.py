@@ -220,29 +220,6 @@ def run_picker(command: list[str], rows: list[str]) -> subprocess.CompletedProce
 
 # fzf rejects "ctrl-enter" (unsupported key); alt-enter is the closest chord.
 OPEN_URL_KEY = "alt-enter"
-_expect_cache: dict[str, str] = {}
-
-
-def fzf_expect_key(executable: str) -> str:
-    """Key fzf accepts for --expect: ctrl-enter if supported, else alt-enter."""
-    if executable in _expect_cache:
-        return _expect_cache[executable]
-    found = ""
-    for key in ("ctrl-enter", OPEN_URL_KEY):
-        probe = subprocess.run(
-            [executable, "--filter=", f"--expect={key}"],
-            check=False,
-            input="",
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            capture_output=True,
-        )
-        if probe.returncode != 2:
-            found = key
-            break
-    _expect_cache[executable] = found
-    return found
 
 
 def raw_url(value: str) -> str:
@@ -311,9 +288,7 @@ def select(
         command.append("--multi")
     if args.no_sort:
         command.append("--no-sort")
-    expect = fzf_expect_key(executable)
-    if expect:
-        command.append(f"--expect={expect}")
+    command.append(f"--expect={OPEN_URL_KEY}")
     command.extend(shared_binds())
     command.extend(fzf_args)
     process = run_picker(command, rows)
@@ -323,11 +298,10 @@ def select(
         raise RuntimeError(
             process.stderr.strip() or f"fzf exited with status {process.returncode}"
         )
-    # Output order with --print-query [--expect]: query, [expect key], then values.
+    # Output order with --print-query --expect: query, expect key, then values.
     lines = process.stdout.splitlines()[1:]  # drop the echoed query
-    opened = bool(expect) and bool(lines) and lines[0] == expect
-    if expect:
-        lines = lines[1:]
+    opened = bool(lines) and lines[0] == OPEN_URL_KEY
+    lines = lines[1:]
     return [line for line in lines if line], opened
 
 
