@@ -1,7 +1,7 @@
 #!/bin/bash
-# Wrapper around the existing rga-fzf binary: adds --help, --search, multi --path,
-# and custom binds without modifying Scoop's rga-fzf / rga-fzf-open binaries.
-# Usage: bash fzf-rga.sh [--search [text]] [--path <dir>]... [--whitelist <glob>]... [--blacklist <glob>]...
+# Wrapper around the existing rga-fzf binary
+# Authors: Kimi-K3.2-Flash🧙, scillidan🤡
+# Usage: bash fzf-rga.sh [--search [text]] [--path <dir>]... [--include <glob>]... [--exclude <glob>]...
 
 set -euo pipefail
 
@@ -125,8 +125,8 @@ Wrapper around the existing rga-fzf binary (file list + rga match preview).
 Options:
   --search [text]    Initial search query; bare --search starts with an empty query.
   --path <dir>       Search root, directory or file (repeatable). Default: cwd.
-  --whitelist <glob> Only search files matching this glob (repeatable), e.g. '*.pdf'.
-  --blacklist <glob> Skip files matching this glob (repeatable), e.g. '*.doc'.
+  --include <glob>   Only search files matching this glob (repeatable), e.g. '*.pdf'.
+  --exclude <glob>   Skip files matching this glob (repeatable), e.g. '*.doc'.
                      Globs are matched case-insensitively. Quote them to prevent
                      your shell from expanding them before this script sees them.
   -h, --help         Show this help.
@@ -160,18 +160,18 @@ while [[ $# -gt 0 ]]; do
 		paths+=("${1#*=}")
 		shift
 		;;
-	--whitelist | --blacklist)
+	--include | --exclude)
 		[[ $# -ge 2 ]] || {
 			echo "Missing value for $1" >&2; exit 2
 		}
-		if [[ "$1" == "--blacklist" ]]; then globs+=(-g "!${2#!}"); else globs+=(-g "$2"); fi
+		if [[ "$1" == "--exclude" ]]; then globs+=(-g "!${2#!}"); else globs+=(-g "$2"); fi
 		shift 2
 		;;
-	--whitelist=*)
+	--include=*)
 		globs+=(-g "${1#*=}")
 		shift
 		;;
-	--blacklist=*)
+	--exclude=*)
 		val="${1#*=}"
 		globs+=(-g "!${val#!}")
 		shift
