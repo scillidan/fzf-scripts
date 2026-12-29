@@ -1,5 +1,5 @@
 #!/bin/bash
-# Interactive StarDict lookup: sdcv + jq in fzf, dictionary names refresh on type.
+# Interactive StarDict lookup
 # Dependencies: fzf, sdcv, jq, awk.
 # Based on https://github.com/Dushistov/sdcv#integration-with-fzf
 

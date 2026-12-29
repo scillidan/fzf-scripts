@@ -1,5 +1,6 @@
 #!/bin/bash
 # Shared bind definitions. Sourced, not executed.
+
 _BIND_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Git Bash does not export SHELL; without it fzf uses `cmd /s/c` on Windows.

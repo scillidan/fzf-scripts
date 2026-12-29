@@ -1,5 +1,4 @@
 #!/bin/bash
-# Ctrl-T: open the highlighted row's source folder in Double Commander.
 
 set -euo pipefail
 [[ $# -eq 0 ]] && exit 0

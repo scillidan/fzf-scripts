@@ -1,4 +1,5 @@
 #!/bin/bash
+# Authors: Kimi-K3.2-Flash🧙, scillidan🤡
 # Usage: bash fzf-opencode.sh --session|--project
 
 set -euo pipefail
