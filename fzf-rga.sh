@@ -45,7 +45,9 @@ act_copy() {
 	((${#out[@]})) || return 0
 	local text
 	text="$(printf '%s\n' "${out[@]}")"
-	if command -v clip.exe &>/dev/null; then
+	if command -v python &>/dev/null; then
+		printf '%s' "$text" | python "$SCRIPT_DIR/lib/clipboard.py"
+	elif command -v clip.exe &>/dev/null; then
 		printf '%s' "$text" | clip.exe
 	elif command -v xclip &>/dev/null; then
 		printf '%s' "$text" | xclip -selection clipboard

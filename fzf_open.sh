@@ -4,6 +4,22 @@ set -euo pipefail
 
 [[ $# -eq 0 ]] && exit 0
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+clipboard_stdin() {
+	if command -v python &>/dev/null; then
+		python "$SCRIPT_DIR/lib/clipboard.py"
+	elif command -v clip.exe &>/dev/null; then
+		clip.exe
+	elif command -v xclip &>/dev/null; then
+		xclip -selection clipboard
+	elif command -v xsel &>/dev/null; then
+		xsel --clipboard --input
+	else
+		cat
+	fi
+}
+
 files=("$@")
 copy_only=0
 
@@ -20,15 +36,7 @@ fi
 
 if ((copy_only)) || [[ ${#files[@]} -gt 1 ]]; then
 	((${#files[@]})) || exit 0
-	if command -v clip.exe &>/dev/null; then
-		printf '%s\n' "${files[@]}" | clip.exe
-	elif command -v xclip &>/dev/null; then
-		printf '%s\n' "${files[@]}" | xclip -selection clipboard
-	elif command -v xsel &>/dev/null; then
-		printf '%s\n' "${files[@]}" | xsel --clipboard --input
-	else
-		printf '%s\n' "${files[@]}"
-	fi
+	printf '%s\n' "${files[@]}" | clipboard_stdin
 	exit 0
 fi
 
@@ -49,16 +57,7 @@ ext="${file##*.}"
 ext=".${ext}"
 
 clip_to_clipboard() {
-	local content="$1"
-	if command -v clip.exe &>/dev/null; then
-		echo -n "$content" | clip.exe
-	elif command -v xclip &>/dev/null; then
-		echo -n "$content" | xclip -selection clipboard
-	elif command -v xsel &>/dev/null; then
-		echo -n "$content" | xsel --clipboard --input
-	else
-		echo "$content"
-	fi
+	printf '%s' "$1" | clipboard_stdin
 }
 
 case "${ext,,}" in

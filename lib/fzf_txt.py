@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import fnmatch
 import json
 import os
@@ -17,6 +16,11 @@ import urllib.parse
 import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
+
+try:
+    from clipboard import copy_clipboard
+except ImportError:  # Imported as lib.fzf_txt from repo root
+    from .clipboard import copy_clipboard
 
 # Launch template for TUI editors. It must open a NEW window/pane:
 # run_picker pipes fzf's stdio, so execute() children get no usable tty here.
@@ -165,7 +169,8 @@ def discover_files(
                 continue
             raise FileNotFoundError(f"Input directory not found: {directory}")
         found: list[str] = []
-        for root, _, names in os.walk(directory):
+        for root, dirs, names in os.walk(directory):
+            dirs[:] = [d for d in dirs if not excluded(os.path.join(root, d), excludes)]
             for name in names:
                 path = os.path.join(root, name)
                 if included(name, includes) and not excluded(path, excludes):
@@ -303,73 +308,6 @@ def select(
     opened = bool(lines) and lines[0] == OPEN_URL_KEY
     lines = lines[1:]
     return [line for line in lines if line], opened
-
-
-def _powershell_clipboard(text: str, executable: str) -> bool:
-    payload = base64.b64encode(text.encode("utf-8")).decode("ascii")
-    script = (
-        "$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"
-        + payload
-        + "'));"
-        "Set-Clipboard -Value $t"
-    )
-    options: dict = {
-        "stdout": subprocess.DEVNULL,
-        "stderr": subprocess.DEVNULL,
-    }
-    if os.name == "nt":
-        options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    try:
-        subprocess.run(
-            [executable, "-NoProfile", "-NonInteractive", "-Command", script],
-            check=True,
-            **options,
-        )
-        return True
-    except (OSError, subprocess.CalledProcessError):
-        return False
-
-
-def copy_clipboard(text: str) -> None:
-    if os.name == "nt" and _powershell_clipboard(text, "powershell"):
-        return
-    if (
-        os.name != "nt"
-        and shutil.which("powershell.exe")
-        and _powershell_clipboard(text, "powershell.exe")
-    ):
-        return
-    candidates: list[list[str]] = []
-    if os.name == "nt":
-        candidates.append(["clip"])
-    else:
-        if shutil.which("clip.exe"):
-            candidates.append(["clip.exe"])
-        if sys.platform == "darwin":
-            candidates.append(["pbcopy"])
-        if os.environ.get("WAYLAND_DISPLAY"):
-            candidates.append(["wl-copy"])
-        candidates.extend(
-            [["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]]
-        )
-    for command in candidates:
-        if not shutil.which(command[0]):
-            continue
-        try:
-            subprocess.run(
-                command,
-                input=text,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                check=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            return
-        except (OSError, subprocess.CalledProcessError):
-            pass
-    raise RuntimeError("No clipboard tool found")
 
 
 def open_target(target: str) -> None:
@@ -518,29 +456,49 @@ def expand_env(text: str) -> str:
 def bash_executable() -> str:
     if os.name != "nt":
         return "bash"
-    # From cmd, "bash" is the WSL launcher in System32; BASH is the real one
-    # when already inside bash.
+    # From cmd, "bash" can be the WSL launcher in System32; BASH is not exported.
     real = os.environ.get("BASH") or ""
     stub = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/bash.exe"
-    if real and not (stub.is_file() and os.path.samefile(real, stub)):
-        return real
-    for candidate in (
-        Path(r"C:\Users\User\Scoop\apps\git\current\bin\bash.exe"),
-        Path(r"C:\Program Files\Git\bin\bash.exe"),
-    ):
-        if candidate.is_file():
-            return str(candidate)
+    candidates = [Path(real)] if real else []
+    if found := shutil.which("bash"):
+        candidates.append(Path(found))
+    scoop = Path(os.environ.get("SCOOP") or Path.home() / "scoop")
+    candidates.extend(
+        [
+            scoop / "apps/git/current/bin/bash.exe",
+            Path(r"C:\Program Files\Git\bin\bash.exe"),
+        ]
+    )
+    for candidate in candidates:
+        try:
+            if candidate.is_file() and not (
+                stub.is_file() and os.path.samefile(candidate, stub)
+            ):
+                return str(candidate)
+        except OSError:
+            continue
     return "bash"
 
 
 def action_run(values: list[str]) -> None:
+    errors: list[str] = []
     for value in values:
-        command = expand_env(value)
-        status = subprocess.run(
-            [bash_executable(), "-c", command], check=False
-        ).returncode
-        if status:
-            raise RuntimeError(f"Command exited with status {status}: {command}")
+        try:
+            command = expand_env(value)
+            options: dict = {
+                "stdin": subprocess.DEVNULL,
+                "stdout": subprocess.DEVNULL,
+                "stderr": subprocess.DEVNULL,
+            }
+            if os.name == "nt":
+                options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            else:
+                options["start_new_session"] = True
+            subprocess.Popen([bash_executable(), "-c", command], **options)
+        except (OSError, RuntimeError) as exc:
+            errors.append(f"{value}: {exc}")
+    if errors:
+        raise RuntimeError("Failed to launch: " + "; ".join(errors))
 
 
 def prompt_query() -> str:
@@ -687,29 +645,30 @@ def run(fmt: FormatSpec, argv: list[str]) -> int:
     add_common_options(parser)
     args = parser.parse_intermixed_args(argv)
     width = terminal_width()
-    cache: dict[str, FileMeta] = {}
+    cache: dict[str, tuple[list[str], FileMeta]] = {}
 
-    def meta_for(path: str) -> FileMeta:
+    def lines_and_meta(path: str) -> tuple[list[str], FileMeta]:
         if path not in cache:
             try:
-                with open(path, "r", encoding="utf-8-sig") as handle:
-                    cache[path] = parse_file_meta(
-                        line.rstrip("\r\n") for line in handle
-                    )
+                lines = list(read_lines(path))
+                cache[path] = (lines, parse_file_meta(lines))
             except OSError:
-                cache[path] = EMPTY_META
+                cache[path] = ([], EMPTY_META)
         return cache[path]
 
     try:
         files = files_from_options(
             args,
             fmt,
-            lambda line, path: eval_line(line, fmt, meta_for(path), width) is not None,
+            lambda line, path: (
+                eval_line(line, fmt, lines_and_meta(path)[1], width) is not None
+            ),
         )
         entries: list[Entry] = []
         for path in files:
-            for lineno, line in enumerate(read_lines(path), 1):
-                entry = eval_line(line, fmt, meta_for(path), width, path, lineno)
+            lines, meta = lines_and_meta(path)
+            for lineno, line in enumerate(lines, 1):
+                entry = eval_line(line, fmt, meta, width, path, lineno)
                 if entry:
                     entries.append(entry)
         if not entries:

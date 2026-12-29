@@ -6,6 +6,11 @@ set -euo pipefail
 export PYTHONUTF8=1
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="$SCRIPT_DIR/lib/fzf_txt.py"
+if command -v python >/dev/null 2>&1; then
+	PY_RUNNER=(python "$PY")
+else
+	PY_RUNNER=(uv run --script "$PY")
+fi
 
 DIR_BOOKMARKS="${USERHOME}/Share/files/bookmarks"
 DIR_CHEATSHEETS="${USERHOME}/Share/files/cheatsheets"
@@ -54,7 +59,7 @@ shortcuts)
 	fmt=shortcuts
 	dir="$DIR_SHORTCUTS"
 	;;
--h | --help | --list-formats) exec uv run --script "$PY" "$@" ;;
+-h | --help | --list-formats) exec "${PY_RUNNER[@]}" "$@" ;;
 "")
 	usage >&2; exit 2
 	;;
@@ -75,7 +80,7 @@ for arg in "$@"; do
 done
 
 if ((inject_dir)); then
-	exec uv run --script "$PY" "$fmt" -d "$dir" "${ARGS[@]}" "$@"
+	exec "${PY_RUNNER[@]}" "$fmt" -d "$dir" "${ARGS[@]}" "$@"
 else
-	exec uv run --script "$PY" "$fmt" "${ARGS[@]}" "$@"
+	exec "${PY_RUNNER[@]}" "$fmt" "${ARGS[@]}" "$@"
 fi

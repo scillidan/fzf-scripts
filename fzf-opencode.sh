@@ -20,7 +20,9 @@ FZF_FLAGS=(
 )
 
 copy() {
-	if command -v clip.exe &>/dev/null; then
+	if command -v python &>/dev/null; then
+		printf '%s' "$1" | python "$SCRIPT_DIR/lib/clipboard.py"
+	elif command -v clip.exe &>/dev/null; then
 		printf '%s' "$1" | clip.exe
 	elif command -v xclip &>/dev/null; then
 		printf '%s' "$1" | xclip -selection clipboard
