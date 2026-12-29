@@ -13,7 +13,6 @@ import subprocess
 import sys
 import unicodedata
 import urllib.parse
-import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -76,6 +75,8 @@ def expand_path(value: str) -> str:
 
 
 def display_width(text: str) -> int:
+    if text.isascii():
+        return len(text)
     return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
 
 
@@ -98,11 +99,12 @@ def clip(text: str, width: int) -> str:
 def fit(left: str, right: str, width: int) -> str:
     if not right:
         return clip(left, width)
-    room = width - display_width(right) - 2
+    right_w = display_width(right)
+    room = width - right_w - 2
     if room <= 0:
         return clip(right, width)
     left = clip(left, room)
-    pad = width - display_width(left) - display_width(right)
+    pad = width - display_width(left) - right_w
     return left + " " * max(2, pad) + right
 
 
@@ -170,7 +172,12 @@ def discover_files(
             raise FileNotFoundError(f"Input directory not found: {directory}")
         found: list[str] = []
         for root, dirs, names in os.walk(directory):
-            dirs[:] = [d for d in dirs if not excluded(os.path.join(root, d), excludes)]
+            dirs[:] = [
+                d
+                for d in dirs
+                if d not in (".git", ".hg", ".svn")
+                and not excluded(os.path.join(root, d), excludes)
+            ]
             for name in names:
                 path = os.path.join(root, name)
                 if included(name, includes) and not excluded(path, excludes):
@@ -311,6 +318,8 @@ def select(
 
 
 def open_target(target: str) -> None:
+    import webbrowser
+
     if not target.casefold().startswith("file://"):
         webbrowser.open(target)
         return
@@ -532,6 +541,8 @@ def prompt_query() -> str:
 
 
 def open_in_browser(url: str) -> None:
+    import webbrowser
+
     configured = os.environ.get("SEARCH_BROWSER", "").strip()
     if not configured:
         webbrowser.open(url)

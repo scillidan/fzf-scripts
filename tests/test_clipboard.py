@@ -68,6 +68,9 @@ class FzfTxtTests(unittest.TestCase):
             skip_dir = Path(tmp) / "_cache"
             skip_dir.mkdir()
             (skip_dir / "skip.txt").write_text('"echo bad"\n', encoding="utf-8")
+            git_dir = Path(tmp) / ".git"
+            git_dir.mkdir()
+            (git_dir / "hidden.txt").write_text('"echo git"\n', encoding="utf-8")
             real_walk = os.walk
             visited = []
 
@@ -82,6 +85,7 @@ class FzfTxtTests(unittest.TestCase):
                 )
             self.assertEqual(found, [str(keep)])
             self.assertFalse(any("_cache" in v for v in visited[1:]))
+            self.assertFalse(any(".git" in v for v in visited[1:]))
 
     def test_action_run_detaches_and_does_not_abort_on_error(self):
         with (
